@@ -804,3 +804,34 @@ select option { background: var(--surface2); }
 .booking-item.past .booking-delete {
   display: none; /* 끝난 예약은 X(삭제) 버튼 숨기기 (선택 사항) */
 }
+:root {
+  --bg: #F8EFDF;
+  --text: #63483B;
+  --honey: #E4B678;
+}
+
+#screen-home {
+  max-width: 480px;
+  margin: 0 auto;
+  justify-content: flex-start;
+  padding: 24px 16px 48px;
+  gap: 14px;
+}
+
+#screen-home::before { display: none; }
+.home-photo { display: block; width: 100%; border-radius: 20px; aspect-ratio: 1.68; object-fit: cover; }
+.btn-home-primary { width: 100%; }
+.btn-home-primary, .btn-primary, .day-tab.active, .cal-day.selected {
+  background: var(--honey);
+  color: #483126;
+}
+.home-status { width: 100%; margin-top: 6px; text-align: left; }
+.home-status-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.home-status-header h2 { font-size: 21px; }
+.home-status-header button { white-space: nowrap; }
+.home-status .home-date { position: static; margin: 0 0 12px; }
+.home-empty { padding: 14px; background: var(--surface); border-radius: 12px; }
+#bookingStatus, #bookingFormStart { scroll-margin-top: 85px; }
+.booking-item.past { opacity: 1; background: #DED1C1; color: #63483B; }
+.ended-label { font-size: 12px; font-weight: 400; }
+.recent-badge { display: inline-block; padding: 2px 7px; border-radius: 12px; background: var(--honey); color: #483126; font-size: 11px; }

@@ -8,47 +8,49 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
   <!-- 홈 화면 -->
   <div id="screen-home">
-    <div class="home-guitar">🎸</div>
-    <div class="home-title">
-      김해<span class="highlight">기타살롱</span><br>연습실 예약
-    </div>
-    <div class="home-sub">연습실을 예약하고<br>현황을 확인하세요</div>
-    <div class="home-buttons">
-      <button class="btn-home-primary" onclick="goToApp('status')">예약하기</button>
-    </div>
-    <div class="home-date" id="homeDate"></div>
+    <h1 class="home-title">김해기타살롱</h1>
+    <img class="home-photo" src="./KakaoTalk_20261128_211311943.jpg" alt="토리최고얌">
+    <button class="btn-home-primary" onclick="goToApp('reserve')">
+      연습실 예약하기
+    </button>
+
+    <section class="home-status">
+      <div class="home-status-header">
+        <h2>오늘 예약 현황</h2>
+        <button class="btn-home-secondary" onclick="goToApp()">전체 현황 ›</button>
+      </div>
+      <div class="home-date" id="homeDate"></div>
+      <div class="booking-list" id="homeBookingList">예약을 불러오는 중이에요.</div>
+    </section>
   </div>
 
-  <!-- 앱 화면 -->
+  <!-- 예약 현황과 예약 폼 -->
   <div id="screen-app">
-
     <header>
-      <button class="back-btn" onclick="goHome()">←</button>
+      <button class="back-btn" onclick="goHome()" aria-label="홈으로 돌아가기">←</button>
       <div class="logo">김해<span style="color:var(--accent2)">기타살롱</span></div>
       <div class="header-date" id="headerDate"></div>
     </header>
 
     <main>
-
-      <!-- 예약 현황 (항상 보임) -->
-      <div class="status-header">
+      <div class="status-header" id="bookingStatus">
         <div class="status-title">예약 현황</div>
-        <div class="total-badge">총 <b id="totalCount">0</b>팀</div>
+        <div class="total-badge">총 <b id="totalCount">0</b>명</div>
       </div>
+
       <div class="week-nav">
-        <button class="week-btn" id="btnPrevWeek" onclick="changeWeek(-1)">‹</button>
+        <button class="week-btn" id="btnPrevWeek" onclick="changeWeek(-1)" aria-label="이전 주">‹</button>
         <span class="week-label" id="weekLabel"></span>
-        <button class="week-btn" onclick="changeWeek(1)">›</button>
+        <button class="week-btn" onclick="changeWeek(1)" aria-label="다음 주">›</button>
       </div>
+
       <div class="room-filter" id="roomFilter"></div>
       <div class="booking-list" id="bookingList"></div>
 
-      <!-- 예약 폼 -->
-      <div class="divider" style="margin: 24px 0 0;"></div>
-      <div class="book-section-title">
+      <div class="divider" style="margin:24px 0 0"></div>
+      <div class="book-section-title" id="bookingFormStart">
         <span>➕ 예약하기</span>
       </div>
 
@@ -56,12 +58,18 @@
         <label>날짜 선택</label>
         <div class="calendar-wrap">
           <div class="cal-header">
-            <button class="cal-nav" onclick="changeMonth(-1)">‹</button>
+            <button class="cal-nav" onclick="changeMonth(-1)" aria-label="이전 달">‹</button>
             <span class="cal-title" id="calTitle"></span>
-            <button class="cal-nav" onclick="changeMonth(1)">›</button>
+            <button class="cal-nav" onclick="changeMonth(1)" aria-label="다음 달">›</button>
           </div>
           <div class="cal-weekdays">
-            <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+            <span class="sun">일</span>
+            <span>월</span>
+            <span>화</span>
+            <span>수</span>
+            <span>목</span>
+            <span>금</span>
+            <span class="sat">토</span>
           </div>
           <div class="cal-grid" id="calGrid"></div>
         </div>
@@ -69,7 +77,6 @@
       </div>
 
       <div class="divider"></div>
-
       <div class="section-label">방 선택</div>
       <div class="room-grid" id="roomGrid"></div>
       <div class="divider"></div>
@@ -77,14 +84,14 @@
       <div class="form-group">
         <label>사용 시간</label>
         <div class="time-row">
-          <input type="time" id="inputStart" value="10:00">
+          <input type="time" id="inputStart" value="10:00" aria-label="시작 시간">
           <span class="time-sep">—</span>
-          <input type="time" id="inputEnd" value="11:00">
+          <input type="time" id="inputEnd" value="11:00" aria-label="종료 시간">
         </div>
       </div>
 
-      <div class="form-group" id="typeGroup" style="display: none;">
-        <label>예약 유형</label>
+      <div class="form-group" id="typeGroup" style="display:none">
+        <label for="inputType">예약 유형</label>
         <select id="inputType" onchange="handleTypeChange()">
           <option value="팀">팀 연습</option>
           <option value="개인">개인 연습</option>
@@ -92,35 +99,42 @@
       </div>
 
       <div class="form-group">
-        <label>이름</label>
+        <label for="inputName">이름</label>
         <input type="text" id="inputName" placeholder="이름을 입력하세요">
       </div>
 
       <div class="form-group">
-        <label>사용 인원</label>
+        <label for="inputPeople">사용 인원</label>
         <select id="inputPeople">
           <option value="">방을 먼저 선택해주세요</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label>예약 비밀번호 <span style="color:var(--text-dim);font-size:11px;text-transform:none;letter-spacing:0">(취소할 때 필요해요)</span></label>
-        <input type="password" id="inputPassword" placeholder="숫자 4자리" maxlength="4" inputmode="numeric">
+        <label for="inputPassword">
+          예약 비밀번호
+          <span style="color:var(--text-dim);font-size:11px;text-transform:none;letter-spacing:0">
+            (취소할 때 필요해요)
+          </span>
+        </label>
+        <input type="password" id="inputPassword"
+               placeholder="숫자 4자리" maxlength="4" inputmode="numeric">
       </div>
 
       <button class="btn-primary" onclick="submitBooking()">예약하기</button>
-
     </main>
-  </div><!-- /screen-app -->
+  </div>
 
   <div class="toast" id="toast"></div>
 
-  <!-- 비밀번호 확인 모달 -->
+  <!-- 예약 취소 팝업 -->
   <div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
     <div class="modal" onclick="event.stopPropagation()">
       <div class="modal-title">예약 취소</div>
       <div class="modal-desc">비밀번호를 입력하면 취소됩니다</div>
-      <input type="password" id="modalPassword" class="modal-input" placeholder="비밀번호 4자리" maxlength="4" inputmode="numeric">
+      <input type="password" id="modalPassword" class="modal-input"
+             placeholder="비밀번호 4자리" maxlength="4" inputmode="numeric"
+             aria-label="예약 취소 비밀번호">
       <div class="modal-buttons">
         <button class="modal-btn-cancel" onclick="closeModal()">닫기</button>
         <button class="modal-btn-confirm" onclick="confirmDelete()">취소하기</button>

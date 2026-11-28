@@ -22,6 +22,8 @@ const ROOMS = [
 ];
 
 let bookings      = [];
+let bookingsLoaded = false;
+let latestBookingId = null;
 let selectedRoom  = null;
 let filterRoom    = 'all';
 let selectedDate  = null;
@@ -67,28 +69,32 @@ db.collection('bookings')
   .onSnapshot(snapshot => {
     bookings = snapshot.docs.map(doc => ({ firestoreId: doc.id, ...doc.data() }));
     renderRooms();
-    if (document.getElementById('section-status').classList.contains('active')) {
-      renderStatus();
-    }
+    bookingsLoaded = true;
+    refreshBookingViews();
   }, err => {
     console.error('Firestore 오류:', err);
+    if (!bookingsLoaded) document.getElementById('homeBookingList').textContent = '예약을 불러오지 못했어요.';
     showToast('데이터 불러오기 실패', '#b84a36');
   });
 
 /* =====================
    화면 전환
 ===================== */
-function goToApp() {
+function goToApp(target = 'status') {
   document.getElementById('screen-home').style.display = 'none';
   document.getElementById('screen-app').classList.add('active');
   renderStatus();
   renderCalendar();
   renderRooms();
+  document.getElementById(target === 'reserve' ? 'bookingFormStart' : 'bookingStatus')
+    .scrollIntoView({ block: 'start' });
 }
 
 function goHome() {
   document.getElementById('screen-app').classList.remove('active');
   document.getElementById('screen-home').style.display = 'flex';
+  refreshBookingViews();
+  window.scrollTo(0, 0);
 }
 
 /* =====================
@@ -318,7 +324,7 @@ async function submitBooking() {
     const savedDate = selectedDate;
     const savedRoom = ROOMS.find(r => r.id === selectedRoom);
 
-    await db.collection('bookings').add({
+    const savedBooking = await db.collection('bookings').add({
       roomId: selectedRoom,
       date:   selectedDate,
       name, people, start, end, password,
@@ -342,7 +348,13 @@ async function submitBooking() {
 
     renderCalendar();
 
-    const [y, m, d] = savedDate.split('-');
+    latestBookingId = savedBooking.id;
+    weekStart = getWeekStart(new Date(savedDate + 'T12:00:00'));
+    selectedDayIndex = getWeekDates(weekStart).indexOf(savedDate);
+    renderStatus();
+    document.getElementById('bookingStatus').scrollIntoView({ block: 'start' });
+
+    const [, m, d] = savedDate.split('-');
     showToast(`예약 완료! ${savedRoom.name} ${parseInt(m)}/${parseInt(d)} ${start}~${end}`, '#4a8c4a');
   } catch (e) {
     console.error(e);
@@ -403,6 +415,41 @@ function changeWeek(dir) {
 function selectDay(index) {
   selectedDayIndex = index;
   renderStatus();
+}
+
+function escapeText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+
+function hasEnded(booking) {
+  return new Date(booking.date + 'T' + booking.end + ':00+09:00') <= new Date();
+}
+
+function refreshBookingViews() {
+  if (!bookingsLoaded) return;
+  const now = new Date();
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  document.getElementById('homeDate').textContent = now.toLocaleDateString('ko-KR', {
+    timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short'
+  });
+  const entries = bookings.filter(booking => booking.date === today)
+    .sort((a, b) => a.start.localeCompare(b.start));
+  document.getElementById('homeBookingList').innerHTML = entries.map(booking => {
+    const room = ROOMS.find(item => item.id === booking.roomId);
+    if (!room) return '';
+    const ended = hasEnded(booking);
+    return `<article class="booking-item ${ended ? 'past' : ''}">
+      <div class="booking-dot" style="background:${room.color}"></div>
+      <div class="booking-info">
+        <div class="booking-name">${room.name}${ended ? ' <span class="ended-label">종료</span>' : ''}</div>
+        <div class="booking-meta">${escapeText(booking.start)} ~ ${escapeText(booking.end)}</div>
+      </div>
+    </article>`;
+  }).join('') || '<p class="home-empty">오늘 예약이 없어요.</p>';
+
+  if (document.getElementById('screen-app').classList.contains('active')) renderStatus();
 }
 
 function renderStatus() {
@@ -470,8 +517,7 @@ function renderStatus() {
     const room = ROOMS.find(r => r.id === b.roomId);
     if (!room) return '';
     const peopleLabel = b.people === '5' ? '5명 이상' : b.people + '명';
-    const endDateTime = new Date(`${b.date}T${b.end}:00`);
-    const isPast = endDateTime < new Date();
+    const isPast = hasEnded(b);
     const pastClass = isPast ? 'past' : '';
     const endBadge = isPast ? `<span style="font-size:11px;font-weight:normal;color:#888;margin-left:4px;">(종료)</span>` : '';
     return `
@@ -479,19 +525,28 @@ function renderStatus() {
         <div class="booking-dot" style="background:${room.color}"></div>
         <div class="booking-info">
           <div class="booking-top">
-            <div class="booking-name">${b.name}${b.practiceType ? ` <span style="font-size:12px;font-weight:500;color:var(--accent);">[${b.practiceType}]</span>` : ''}${endBadge}</div>
+            <div class="booking-name">${escapeText(b.name)}${b.practiceType ? ` <span style="font-size:12px;font-weight:500;color:var(--accent);">[${escapeText(b.practiceType)}]</span>` : ''}${endBadge}${b.firestoreId === latestBookingId && !isPast ? ' <span class="recent-badge">방금 예약</span>' : ''}</div>
             <div class="booking-room">${room.name}</div>
           </div>
           <div class="booking-meta">
-            <span>🕐 ${b.start} ~ ${b.end}</span>
-            <span>👥 ${peopleLabel}</span>
+            <span>🕐 ${escapeText(b.start)} ~ ${escapeText(b.end)}</span>
+            <span>👥 ${escapeText(peopleLabel)}</span>
           </div>
         </div>
-        <button class="booking-delete" onclick="deleteBooking('${b.firestoreId}', '${b.password}')" title="삭제">✕</button>
+        <button class="booking-delete" type="button" data-booking-id="${escapeText(b.firestoreId)}" aria-label="예약 취소">✕</button>
       </div>
     `;
   }).join('');
 }
+
+document.getElementById('bookingList').addEventListener('click', event => {
+  const button = event.target.closest('[data-booking-id]');
+  if (!button) return;
+  const booking = bookings.find(item => item.firestoreId === button.dataset.bookingId);
+  if (booking && !hasEnded(booking)) deleteBooking(booking.firestoreId, booking.password);
+});
+
+setInterval(refreshBookingViews, 60_000);
 
 function setFilter(val) {
   filterRoom = val;
@@ -518,7 +573,9 @@ function closeModal() {
 async function confirmDelete() {
   const input = document.getElementById('modalPassword').value.trim();
 
-  if (input !== deleteTargetPw && input !== MASTER_PASSWORD) {
+  if (!deleteTargetId) return;
+
+  if (!input || (input !== String(deleteTargetPw ?? '') && input !== MASTER_PASSWORD)) {
     document.getElementById('modalPassword').value = '';
     document.getElementById('modalPassword').style.borderColor = '#b84a36';
     setTimeout(() => document.getElementById('modalPassword').style.borderColor = '', 1000);
